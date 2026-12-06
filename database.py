@@ -1,3 +1,4 @@
+
 import os
 from pathlib import Path
 
@@ -21,9 +22,25 @@ def executar_sql(sql, parametros=()):
     try:
         cursor = conexao.cursor(dictionary=True)
         cursor.execute(sql, parametros)
-        return cursor.fetchall()
+
+        # Consultas SELECT
+        if cursor.with_rows:
+            return cursor.fetchall()
+
+        # INSERT, UPDATE e DELETE
+        conexao.commit()
+
+        return {
+            "id": cursor.lastrowid,
+            "linhas_afetadas": cursor.rowcount
+        }
+
+    except Exception:
+        conexao.rollback()
+        raise
 
     finally:
         if cursor is not None:
             cursor.close()
+
         conexao.close()
